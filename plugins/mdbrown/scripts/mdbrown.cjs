@@ -13,6 +13,9 @@
  *   --no-toc          Omit the section sidebar
  *   --title <text>    Override <title> (defaults to the H1 text)
  *   --lang <code>     <html lang> value (default: ko)
+ *   --responsive      Fluid page width (no fixed column) and tables that stack
+ *                     into «column / value» cards on narrow screens. Off by
+ *                     default, so existing output stays byte-identical.
  *   -h, --help
  *
  * Supported Markdown: ATX headings, thematic breaks, tables (incl. :---:
@@ -33,16 +36,17 @@ const fences = require('./fences.cjs');
 // ─────────────────────────────── CLI ───────────────────────────────
 
 function usage() {
-  console.log('Usage: node mdbrown.cjs <input.md> [output.html] [--no-toc] [--title <text>] [--lang <code>] [--mermaid|--no-mermaid] [--browser <path>]');
+  console.log('Usage: node mdbrown.cjs <input.md> [output.html] [--no-toc] [--title <text>] [--lang <code>] [--mermaid|--no-mermaid] [--browser <path>] [--responsive]');
 }
 
 const argv = process.argv.slice(2);
-const opt = { toc: true, title: null, lang: 'ko', mermaid: 'auto' };
+const opt = { toc: true, title: null, lang: 'ko', mermaid: 'auto', responsive: false };
 const positional = [];
 
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--no-toc') opt.toc = false;
+  else if (a === '--responsive') opt.responsive = true;
   else if (a === '--mermaid') opt.mermaid = 'required';
   else if (a === '--no-mermaid') opt.mermaid = false;
   else if (['--title', '--lang', '--browser'].includes(a)) {
@@ -175,11 +179,15 @@ while (i < L.length) {
       body = rows.slice(2);
     }
     const at = n => align[n] ? ' style="text-align:' + align[n] + '"' : '';
+    // --responsive: each cell carries its column name as plain text, so narrow screens can stack rows as cards.
+    const label = opt.responsive && head ? head.map(c => inline(c).replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()) : [];
+    const dl = n => label[n] ? ' data-label="' + esc(label[n]) + '"' : '';
 
     out.push('<div class="tw"><table>');
     if (head) out.push('<thead><tr>' + head.map((c, n) => '<th' + at(n) + '>' + inline(c) + '</th>').join('') + '</tr></thead>');
     out.push('<tbody>' + body.map(r =>
-      '<tr>' + r.map((c, n) => '<td' + at(n) + '>' + inline(c) + '</td>').join('') + '</tr>').join('\n') + '</tbody>');
+      '<tr>' + r.map((c, n) => '<td' + at(n) + dl(n) + '>' + inline(c) + '</td>').join('') + '</tr>').join('\n') + '</tbody>');
     out.push('</table></div>');
     continue;
   }
@@ -250,6 +258,33 @@ const showToc = opt.toc && toc.length > 1;
 const nav = showToc
   ? '<nav><b>목차</b>\n' + toc.map(t => '<a href="#' + t.id + '">' + esc(t.text) + '</a>').join('\n') + '\n</nav>'
   : '';
+
+// --responsive only. Placed after the base rules and before print, so screen
+// rules here win and print keeps its own layout. Empty by default: the page is
+// byte-identical to a run without the flag.
+const responsiveCss = opt.responsive ? `/* --responsive: fluid width; tables stack into cards on narrow screens */
+.wrap{max-width:none; padding:clamp(28px,4vw,56px) clamp(16px,3vw,44px) 96px; gap:clamp(28px,3vw,56px)}
+th,td{min-width:6.5em}
+@media screen and (max-width:1100px){
+  .wrap{grid-template-columns:minmax(0,1fr); gap:0; padding:36px 20px 72px}
+  nav{position:static; border-left:0; border-top:1px solid var(--line);
+    padding:22px 0 0; margin-top:48px; order:2}
+  nav a{display:inline-block; margin-right:16px}
+  h1{font-size:1.68rem}
+}
+@media screen and (max-width:760px){
+  .tw{border:0; background:none; border-radius:0; overflow:visible}
+  .tw table,.tw tbody,.tw tr,.tw td{display:block; width:100%}
+  .tw thead{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+  .tw tr{background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    margin:0 0 12px; padding:6px 0}
+  .tw td{min-width:0; border-bottom:1px solid var(--line-2); padding:8px 14px}
+  .tw tr td:last-child{border-bottom:0}
+  .tw td[data-label]::before{content:attr(data-label); display:block; font-size:.74rem;
+    font-weight:700; color:var(--ink-3); letter-spacing:.01em; margin-bottom:2px}
+  tbody tr:hover{background:var(--surface)}
+}
+` : '';
 
 const html = `<!DOCTYPE html>
 <html lang="${esc(opt.lang)}">
@@ -334,7 +369,7 @@ nav a:hover{color:var(--accent)}
   nav a{display:inline-block; margin-right:16px}
   h1{font-size:1.68rem}
 }
-@media print{
+${responsiveCss}@media print{
   :root{--bg:#fff; --surface:#fff; --ink:#000; --ink-2:#333; --line:#bbb; --line-2:#eee;
     --accent:#000; --mark:#f2f2f2; --quote:#f7f7f7}
   .wrap{display:block; max-width:none; padding:0}

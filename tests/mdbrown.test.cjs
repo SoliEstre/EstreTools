@@ -38,6 +38,22 @@ test('fallback warns; explicit Mermaid fails without overwriting output', t => {
   assert.equal(fs.readFileSync(output, 'utf8'), 'existing output');
 });
 test('missing flag value fails clearly', () => assert.equal(run('mdbrown.cjs', [fixture, '--browser']).status, 2));
+test('--responsive adds fluid CSS and cell labels; default output stays unchanged', t => {
+  const dir = workspace(t), src = path.join(dir, 'table.md');
+  const plain = path.join(dir, 'plain.html'), again = path.join(dir, 'again.html'), fluid = path.join(dir, 'fluid.html');
+  fs.writeFileSync(src, '# 표\n\n## 첫\n\n| 이름 `코드` | 값 & "따옴" |\n|---|---:|\n| 가 | 1 |\n| 나 | 2 |\n\n## 둘\n\n본문.\n');
+  ok(run('mdbrown.cjs', [src, plain, '--no-mermaid']));
+  ok(run('mdbrown.cjs', [src, again, '--no-mermaid']));
+  ok(run('mdbrown.cjs', [src, fluid, '--no-mermaid', '--responsive']));
+  const p = fs.readFileSync(plain, 'utf8'), f = fs.readFileSync(fluid, 'utf8');
+  assert.equal(fs.readFileSync(again, 'utf8'), p, 'default output must be deterministic');
+  assert.ok(!p.includes('data-label') && !p.includes('--responsive') && p.includes('max-width:1180px'));
+  assert.ok(f.includes('--responsive') && f.includes('.wrap{max-width:none'));
+  assert.equal((f.match(/data-label="이름 코드"/g) || []).length, 2);
+  assert.equal((f.match(/data-label="값 &amp; &quot;따옴&quot;"/g) || []).length, 2);
+  assert.ok(f.includes('<td style="text-align:right" data-label='), 'alignment and label coexist');
+  ok(run('verify-html.cjs', [src, fluid, '--strict']));
+});
 
 test('real SVG rendering, integrity checks, offline viewer, zoom, pan and print', { skip: !process.env.MDBROWN_TEST_BROWSER }, async t => {
   const dir = workspace(t), output = path.join(dir, 'report.html'), second = path.join(dir, 'second.html');

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-03
+
+- mdbrown adds `--responsive`: the page drops the fixed 1180px column and follows
+  the window, the section index folds below the body under 1100px, and on screens
+  under 760px every table row stacks into a «column / value» card (each cell
+  carries its column name as `data-label`). Print layout is unchanged.
+- Off by default. Without the flag the generated HTML is byte-identical to 0.3.1.
+- mdbrown is now 0.4.0. md-in-pdf2md remains 0.1.1.
+
 ## 0.3.1 — 2026-09-07
 
 - Fix section headings disappearing after a Markdown horizontal rule. Hide only

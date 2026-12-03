@@ -24,8 +24,12 @@ See [installation troubleshooting](../../docs/installation.md) and
 Or just run the script — it is plain Node with zero dependencies:
 
 ```bash
-node scripts/mdbrown.cjs input.md [output.html] [--no-toc] [--title "…"] [--lang ko]
+node scripts/mdbrown.cjs input.md [output.html] [--no-toc] [--title "…"] [--lang ko] [--responsive]
 ```
+
+`--responsive` drops the fixed column so the page follows the window, and stacks
+table rows into «column / value» cards on narrow screens — for reports with wide,
+many-column tables. Without it the output is unchanged.
 
 ## Use it
 

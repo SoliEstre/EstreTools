@@ -113,8 +113,11 @@ mail — it renders the same everywhere.
   diagrams remain visible offline and with JavaScript disabled
 
 ```bash
-node scripts/mdbrown.cjs input.md [output.html] [--no-toc] [--title "…"] [--lang ko]
+node scripts/mdbrown.cjs input.md [output.html] [--no-toc] [--title "…"] [--lang ko] [--responsive]
 ```
+
+`--responsive` makes the page fluid and stacks table rows into cards on narrow
+screens; without it the output is byte-identical to earlier versions.
 
 For Mermaid, install the optional renderer once (Node 22.12+), then use the local
 Chrome/Edge/Chromium already installed in the execution environment:

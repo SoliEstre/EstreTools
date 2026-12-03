@@ -48,6 +48,7 @@ the point.
 | `--mermaid` | Require static SVG for every Mermaid fence; fail without writing output if rendering fails |
 | `--no-mermaid` | Leave Mermaid as code; no browser or extra packages needed |
 | `--browser <path>` | Chrome/Edge/Chromium executable; also accepts `MDBROWN_BROWSER` |
+| `--responsive` | Fluid page width instead of the fixed column, and tables that stack into «column / value» cards on narrow screens. Use it for wide, many-column tables. Off by default — without it the page is byte-identical to earlier output |
 
 ## Mermaid diagrams
 
